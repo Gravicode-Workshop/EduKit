@@ -1,0 +1,84 @@
+(footprint "OLED_SSD1306_096_I2C"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "0.96 inch SSD1306 I2C OLED Module 4-pin 2.54mm Header + Module Outline (27.3x27.8mm)")
+  (tags "OLED SSD1306 0.96 I2C display module")
+
+  (property "Reference" "REF**" (at 0 -15.5 0)
+    (layer "F.SilkS")
+    (uuid "86cebff5-5769-4c68-8f36-b5bddd2767e1")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "OLED_SSD1306_096_I2C" (at 0 15.5 0)
+    (layer "F.Fab")
+    (uuid "7b28e3b2-4073-4c77-aaf3-53545bd6f405")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "72833551-e552-4dfc-9069-cbea14e53a68")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -14 -14.2)
+    (end 14 14.2)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "980e5ec2-d81f-4fdf-8408-8b703e73367d")
+  )
+
+  (fp_rect
+    (start -13.65 -13.9)
+    (end 13.65 13.9)
+    (stroke (width 0.15) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "94b433a0-eddd-49e1-8fbe-1e2f0027c452")
+  )
+
+  (fp_rect
+    (start -13.65 -13.9)
+    (end 13.65 13.9)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "1d5f4101-31ea-41e3-a42a-f859f9081472")
+  )
+
+  (pad "1" thru_hole rect
+    (at -3.81 -11.5)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "3f8aa924-c0da-4b3f-85f5-839a25664418")
+  )
+
+  (pad "2" thru_hole oval
+    (at -1.27 -11.5)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "4f3b4f18-40a4-4fc2-a63b-06ac60961c87")
+  )
+
+  (pad "3" thru_hole oval
+    (at 1.27 -11.5)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "95069ad9-56f3-4090-9a8c-ac2dc6a3afe3")
+  )
+
+  (pad "4" thru_hole oval
+    (at 3.81 -11.5)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "30d90e38-4325-4b49-a64b-1b5e05a6ae4e")
+  )
+
+)

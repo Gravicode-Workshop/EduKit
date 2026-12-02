@@ -1,0 +1,571 @@
+﻿@page "/"
+@implements IAsyncDisposable
+@using System.Text.Json
+@using EduKitSimulator.Models
+@using EduKitSimulator.Services
+@inject EduKitSimulationService Sim
+@inject IJSRuntime JS
+
+<!-- Floating Glass Island Header -->
+<header class="island-header">
+    <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="7" width="16" height="13" rx="4" />
+                <circle cx="9.5" cy="13" r="1.4" />
+                <circle cx="14.5" cy="13" r="1.4" />
+                <path d="M9.5 16.8c1.3 1 3.7 1 5 0" />
+                <path d="M12 7V3.5" />
+                <circle cx="12" cy="2.8" r="1" />
+            </svg>
+        </div>
+        <div>
+            <div class="brand-eyebrow">Design by Gravicode Studios</div>
+            <div class="brand-title">EduKit v1.0 <span>3D Interactive Hardware Simulator</span></div>
+        </div>
+    </div>
+
+    <div class="header-pills">
+        <button class="status-pill clickable @(Sim.State.SystemPowered ? "on" : "")"
+                title="Klik untuk ON/OFF saklar utama SW3"
+                @onclick='() => TriggerHw("TOGGLE_POWER")'>
+            <span class="dot-live @(Sim.State.SystemPowered ? "" : "dot-off")"></span>
+            SW3: @(Sim.State.SystemPowered ? "ON (+3.3V)" : "OFF")
+        </button>
+
+        <div class="status-pill @(Sim.State.LowBatteryHardware ? "warn" : "")"
+             title="Tegangan baterai 18650 (TL431 Low-Bat < 3.42V)">
+            <span class="dot-live @(Sim.State.LowBatteryHardware ? "dot-warn" : "")"></span>
+            VBAT: @Sim.State.BatteryVoltage.ToString("F2")V @(Sim.State.Charging ? "⚡CHRG" : Sim.State.ChargeFull ? "✓FULL" : "")
+        </div>
+
+        <button class="status-pill clickable @(_showLabels ? "active-opt" : "")" @onclick="ToggleLabels">
+            Labels: @(_showLabels ? "ON" : "OFF")
+        </button>
+
+        <button class="status-pill clickable @(_showBench ? "active-opt" : "")" @onclick="ToggleBench">
+            Servo/Motor 3D: @(_showBench ? "ON" : "OFF")
+        </button>
+
+        <button class="status-pill clickable @(_autoSpin ? "active-opt" : "")" @onclick="ToggleSpin">
+            Auto-Spin
+        </button>
+
+        <button class="status-pill clickable @(Sim.State.AudioMuted ? "" : "active-opt")" @onclick="ToggleMute">
+            Audio BZ1: @(Sim.State.AudioMuted ? "Mute" : "ON")
+        </button>
+
+        <button class="cta-pill @(Sim.IsRunning ? "stop-mode" : "")" @onclick="ToggleRun">
+            <span>@(Sim.IsRunning ? "Stop MCU" : "Run Code")</span>
+            <span class="cta-inner-circle" aria-hidden="true">
+                @if (Sim.IsRunning)
+                {
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="#ffffff"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+                }
+                else
+                {
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6,4 20,12 6,20" /></svg>
+                }
+            </span>
+        </button>
+    </div>
+</header>
+
+<!-- Main Asymmetrical Studio Split -->
+<main class="studio-grid">
+
+    <!-- LEFT DOUBLE-BEZEL: 3D INTERACTIVE HARDWARE VIEWPORT -->
+    <section class="bezel-outer">
+        <div class="bezel-inner">
+            <div class="viewport-stage">
+                <div id="edukit-three-host" class="three-canvas-host"></div>
+                <div id="edukit-labels-overlay" class="labels-overlay"></div>
+
+                @if (!_modelLoaded)
+                {
+                    <div class="viewport-loader">
+                        <div class="spinner-ring"></div>
+                        <div style="font-size:13px; font-weight:700; color:#e2e8f0;">
+                            @(_loadError ?? "Memuat Model 3D EduKit v1.0 (KiCad + Blender Draco GLB)...")
+                        </div>
+                        <div style="font-size:11px; color:#64748b;">
+                            197 Komponen · Blue Soldermask · OLED Live Canvas · Web Audio Buzzer
+                        </div>
+                    </div>
+                }
+
+                <!-- Floating Camera Presets Island -->
+                <div class="viewport-hud-top">
+                    <div class="hud-chip-group">
+                        <button class="cam-btn" @onclick='() => SetCamera("isometric")'>Isometric</button>
+                        <button class="cam-btn" @onclick='() => SetCamera("front")'>Front Face</button>
+                        <button class="cam-btn" @onclick='() => SetCamera("back")'>Back 18650</button>
+                        <button class="cam-btn" @onclick='() => SetCamera("power")'>Power</button>
+                        <button class="cam-btn" @onclick='() => SetCamera("sensors")'>Sensors</button>
+                        <button class="cam-btn" @onclick='() => SetCamera("actuators")'>Actuators</button>
+                    </div>
+                    <div class="hud-chip-group" style="padding: 6px 12px; font-size: 11px; color: #94a3b8;">
+                        Klik komponen 3D untuk inspeksi / interaksi · Drag orbit · Scroll zoom
+                    </div>
+                </div>
+
+                <!-- Floating Component Inspector Card (when a 3D component is clicked) -->
+                @if (_selectedComponent != null)
+                {
+                    <div class="inspector-float">
+                        <div class="inspector-float-inner">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                                <div>
+                                    <span class="comp-badge"
+                                          style="background: color-mix(in srgb, @_selectedComponent.ZoneColorHex 20%, transparent); color: @_selectedComponent.ZoneColorHex; border: 1px solid color-mix(in srgb, @_selectedComponent.ZoneColorHex 50%, transparent);">
+                                        @_selectedComponent.ZoneLabel · @_selectedComponent.RefDes
+                                    </span>
+                                    <div style="font-size:14.5px; font-weight:800; color:#fff; margin-top:5px;">
+                                        @_selectedComponent.Name
+                                    </div>
+                                </div>
+                                <button class="hw-key" style="padding:3px 8px;" @onclick="() => _selectedComponent = null">✕</button>
+                            </div>
+
+                            <div class="mono" style="font-size:10.5px; color:#38bdf8; margin-top:4px;">
+                                @_selectedComponent.PinOrAddress
+                            </div>
+
+                            <p style="font-size:11.8px; color:#cbd5e1; line-height:1.5; margin:7px 0 6px;">
+                                @_selectedComponent.Description
+                            </p>
+
+                            <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#94a3b8; border-top:1px solid rgba(255,255,255,0.07); padding-top:6px;">
+                                <span>@_selectedComponent.Specs</span>
+                                <span class="mono" style="color:#6ee7b7;">@_selectedComponent.LcscPart · @_selectedComponent.BomCostUsd</span>
+                            </div>
+
+                            <pre class="snippet-pre">@_selectedComponent.NanoFrameworkSnippet</pre>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Tactile Hardware Quick-Interact Bar -->
+            <div class="tactile-bar">
+                <div class="tactile-group">
+                    <span class="tactile-label">D-Pad</span>
+                    <button class="hw-key" @onclick='() => TriggerHw("BTN_UP")'>↑ UP</button>
+                    <button class="hw-key" @onclick='() => TriggerHw("BTN_DOWN")'>↓ DN</button>
+                    <button class="hw-key" @onclick='() => TriggerHw("BTN_LEFT")'>← L</button>
+                    <button class="hw-key" @onclick='() => TriggerHw("BTN_RIGHT")'>→ R</button>
+                </div>
+
+                <div class="tactile-group">
+                    <span class="tactile-label">Touch Piano</span>
+                    <button class="hw-key touch-1" @onclick='() => TriggerHw("TOUCH_1")'>TP1 · Do</button>
+                    <button class="hw-key touch-2" @onclick='() => TriggerHw("TOUCH_2")'>TP2 · Mi</button>
+                    <button class="hw-key touch-3" @onclick='() => TriggerHw("TOUCH_3")'>TP3 · Sol</button>
+                    <button class="hw-key touch-4" @onclick='() => TriggerHw("TOUCH_4")'>TP4 · Do'</button>
+                </div>
+
+                <div class="tactile-group">
+                    <span class="tactile-label">Controls</span>
+                    <button class="hw-key" @onclick='() => TriggerHw("ENCODER_STEP", "-1")'>EC11 −</button>
+                    <button class="hw-key" @onclick='() => TriggerHw("ENCODER_STEP", "1")'>EC11 +</button>
+                    <button class="hw-key" @onclick='() => TriggerHw("BEEP")'>BZ1 Beep</button>
+                    <button class="hw-key" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;" @onclick='() => TriggerHw("BTN_RESET")'>RESET</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RIGHT DOUBLE-BEZEL: STUDIO IDE, SENSORS & COMPONENT ENCYCLOPEDIA -->
+    <aside class="bezel-outer">
+        <div class="bezel-inner">
+            <div class="dock-tabs">
+                <button class="dock-tab @(_activeTab == "code" ? "active" : "")" @onclick='() => _activeTab = "code"'>
+                    Code &amp; Run
+                </button>
+                <button class="dock-tab @(_activeTab == "sensors" ? "active" : "")" @onclick='() => _activeTab = "sensors"'>
+                    Sensors &amp; Power
+                </button>
+                <button class="dock-tab @(_activeTab == "components" ? "active" : "")" @onclick='() => _activeTab = "components"'>
+                    Komponen (@EduKitCatalog.All.Count)
+                </button>
+            </div>
+
+            <div class="dock-scroll">
+
+                <!-- TAB 1: CODE & SAMPLE RUNNER -->
+                @if (_activeTab == "code")
+                {
+                    <div class="section-eyebrow">6 Sample Project .NET nanoFramework (Klik untuk Jalankan)</div>
+                    <div class="sample-grid">
+                        @foreach (var s in EduKitSimulationService.Samples)
+                        {
+                            <button class="sample-card @(Sim.ActiveSampleId == s.Id ? "active" : "")"
+                                    @onclick="() => SelectSample(s.Id)">
+                                <div class="sample-num">SAMPLE @s.Number</div>
+                                <div class="sample-name">@s.Title</div>
+                                <div class="sample-cat">@s.Category</div>
+                            </button>
+                        }
+                    </div>
+
+                    <div class="editor-shell">
+                        <div class="editor-bar">
+                            <span class="mono" style="color:#7dd3fc; font-weight:600;">Program.cs · ESP32-WROOM-32E</span>
+                            <div style="display:flex; gap:6px;">
+                                <button class="hw-key" style="padding:3px 9px; border-color:rgba(16,185,129,0.45); color:#6ee7b7;"
+                                        @onclick="RunCustomCode">
+                                    ▶ Run Edited
+                                </button>
+                                <button class="hw-key" style="padding:3px 9px;" @onclick='() => TriggerHw("BTN_RESET")'>
+                                    ↻ Reset
+                                </button>
+                            </div>
+                        </div>
+                        <textarea class="code-editor" spellcheck="false" @bind="Sim.EditableCode"></textarea>
+                    </div>
+
+                    <div style="font-size:10.5px; color:#94a3b8; line-height:1.45; padding:0 2px;">
+                        <b style="color:#38bdf8;">Live Override Tips:</b> Ubah <code class="mono">Speed = 2.0;</code>,
+                        <code class="mono">OledTitle = "KELAS 9A";</code>, atau tambahkan
+                        <code class="mono">LedColor = "#FF22AA";</code> / <code class="mono">ServoAngle = 150;</code>
+                        lalu klik <b>▶ Run Edited</b>!
+                    </div>
+
+                    <!-- Serial Monitor -->
+                    <div class="serial-box">
+                        <div class="editor-bar">
+                            <span class="mono" style="font-size:10.5px;">SERIAL MONITOR · CH340C COM3 (115200)</span>
+                            <button class="hw-key" style="padding:2px 8px; font-size:10px;" @onclick="Sim.ClearLog">Clear</button>
+                        </div>
+                        <div class="serial-lines">
+                            @foreach (var line in Sim.SerialLog.TakeLast(24))
+                            {
+                                <div>@line</div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- TAB 2: SENSORS, POWER & HARDWARE CONTROLS -->
+                @if (_activeTab == "sensors")
+                {
+                    <!-- Power & Battery Section -->
+                    <div class="panel-section">
+                        <div class="section-eyebrow" style="color:#f87171;">RED ZONE · Power, USB-C &amp; 18650 Battery</div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button class="status-pill clickable @(Sim.State.PowerSwitchOn ? "on" : "")"
+                                    @onclick='() => TriggerHw("TOGGLE_POWER")'>
+                                SW3 Power: @(Sim.State.PowerSwitchOn ? "ON" : "OFF")
+                            </button>
+                            <button class="status-pill clickable @(Sim.State.UsbConnected ? "active-opt" : "")"
+                                    @onclick='() => TriggerHw("TOGGLE_USB")'>
+                                USB-C 5V: @(Sim.State.UsbConnected ? "Connected" : "Unplugged")
+                            </button>
+                        </div>
+
+                        <div class="slider-row">
+                            <div class="slider-head">
+                                <span>18650 Battery Voltage (TL431 Low-Bat &lt; 3.42V)</span>
+                                <b style="color:@(Sim.State.LowBatteryHardware ? "#f87171" : "#6ee7b7")">@Sim.State.BatteryVoltage.ToString("F2") V</b>
+                            </div>
+                            <input type="range" min="3.00" max="4.20" step="0.02"
+                                   @bind="Sim.State.BatteryVoltage" @bind:event="oninput" />
+                        </div>
+
+                        <div class="led-strip">
+                            <span class="led-chip"><span class="led-bulb @(Sim.State.LedPwr ? "g-on" : "")"></span>D5 PWR</span>
+                            <span class="led-chip"><span class="led-bulb @(Sim.State.LedChrg ? "r-on" : "")"></span>D3 CHRG</span>
+                            <span class="led-chip"><span class="led-bulb @(Sim.State.LedFull ? "g-on" : "")"></span>D4 FULL</span>
+                            <span class="led-chip"><span class="led-bulb @(Sim.State.LedLowBat ? "r-on" : "")"></span>D6 LOW_BAT</span>
+                            <span class="led-chip"><span class="led-bulb @(Sim.State.LedRelay ? "y-on" : "")"></span>D11 RLY</span>
+                        </div>
+                    </div>
+
+                    <!-- Onboard Analog Controls -->
+                    <div class="panel-section">
+                        <div class="section-eyebrow" style="color:#60a5fa;">BLUE ZONE · Potentiometer, Joystick &amp; Encoder</div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>RV1 10k Potentiometer (GPIO39)</span><b>@Sim.State.PotPercent.ToString("F0")%</b></div>
+                            <input type="range" min="0" max="100" step="1" @bind="Sim.State.PotPercent" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>U16 Joystick X-Axis (ADS1115 AIN0)</span><b>@Sim.State.JoystickX.ToString("F2")</b></div>
+                            <input type="range" min="-1" max="1" step="0.05" @bind="Sim.State.JoystickX" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>U16 Joystick Y-Axis (GPIO33)</span><b>@Sim.State.JoystickY.ToString("F2")</b></div>
+                            <input type="range" min="-1" max="1" step="0.05" @bind="Sim.State.JoystickY" @bind:event="oninput" />
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button class="hw-key" @onclick="() => { Sim.State.JoystickX = 0; Sim.State.JoystickY = 0; }">Center Joystick</button>
+                            <button class="hw-key" @onclick='() => TriggerHw("ENCODER_STEP", "-1")'>EC11 −</button>
+                            <span class="mono" style="font-size:11.5px; color:#7dd3fc;">Steps: @Sim.State.EncoderSteps</span>
+                            <button class="hw-key" @onclick='() => TriggerHw("ENCODER_STEP", "1")'>EC11 +</button>
+                        </div>
+                    </div>
+
+                    <!-- Virtual Environment Sensors -->
+                    <div class="panel-section">
+                        <div class="section-eyebrow" style="color:#34d399;">GREEN ZONE · Virtual Environment Sensors</div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>AHT20 / LM75B Temperature (0x38 / 0x48)</span><b>@Sim.State.TempCelsius.ToString("F1") °C</b></div>
+                            <input type="range" min="0" max="48" step="0.5" @bind="Sim.State.TempCelsius" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>AHT20 Relative Humidity (0x38)</span><b>@Sim.State.HumidityPct.ToString("F0") %</b></div>
+                            <input type="range" min="10" max="100" step="1" @bind="Sim.State.HumidityPct" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>BMP280 Barometric Pressure (0x76)</span><b>@Sim.State.PressureHpa.ToString("F1") hPa</b></div>
+                            <input type="range" min="960" max="1040" step="0.5" @bind="Sim.State.PressureHpa" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>GL5528 LDR Light (GPIO36)</span><b>@Sim.State.LdrLightPct.ToString("F0") %</b></div>
+                            <input type="range" min="0" max="100" step="1" @bind="Sim.State.LdrLightPct" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>HC-SR04 Ultrasonic Distance (J6)</span><b>@Sim.State.UltrasonicCm.ToString("F0") cm</b></div>
+                            <input type="range" min="3" max="200" step="1" @bind="Sim.State.UltrasonicCm" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>MQ Gas Sensor (J10 → ADS1115 AIN3)</span><b>@Sim.State.GasPpm.ToString("F0") ppm</b></div>
+                            <input type="range" min="50" max="900" step="10" @bind="Sim.State.GasPpm" @bind:event="oninput" />
+                        </div>
+                        <div class="slider-row">
+                            <div class="slider-head"><span>Soil Moisture (J8 → AIN1) / Mic (GPIO35)</span><b>@Sim.State.SoilMoisturePct.ToString("F0")% · @Sim.State.MicDb.ToString("F0")dB</b></div>
+                            <input type="range" min="0" max="100" step="1" @bind="Sim.State.SoilMoisturePct" @bind:event="oninput" />
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="status-pill clickable @(Sim.State.PirMotion ? "warn" : "")"
+                                    @onclick="() => Sim.State.PirMotion = !Sim.State.PirMotion">
+                                PIR Motion (J7): @(Sim.State.PirMotion ? "DETECTED!" : "Idle")
+                            </button>
+                            <button class="status-pill clickable @(Sim.State.RelayOn ? "active-opt" : "")"
+                                    @onclick="() => Sim.State.RelayOn = !Sim.State.RelayOn">
+                                Relay (J20): @(Sim.State.RelayOn ? "ON" : "OFF")
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                <!-- TAB 3: INTERACTIVE COMPONENT ENCYCLOPEDIA -->
+                @if (_activeTab == "components")
+                {
+                    <input class="search-input"
+                           placeholder="Cari komponen (mis. ESP32, OLED, 0x38, Servo, 18650, GPIO26)..."
+                           @bind="_searchQuery" @bind:event="oninput" />
+
+                    <div class="zone-filters">
+                        @foreach (var z in new[] { ("ALL", "Semua"), ("POWER", "Red · Power"), ("COMM", "Blue · Comm"), ("SENSORS", "Green · Sensors"), ("ACTUATORS", "Yellow · Actuators") })
+                        {
+                            <button class="zone-chip @(_zoneFilter == z.Item1 ? "active" : "")"
+                                    @onclick="() => _zoneFilter = z.Item1">
+                                @z.Item2
+                            </button>
+                        }
+                    </div>
+
+                    @foreach (var c in FilteredComponents)
+                    {
+                        <button class="comp-item @(_selectedComponent?.Id == c.Id ? "selected" : "")"
+                                @onclick="() => InspectComponentFromList(c)">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <span style="font-size:12.5px; font-weight:700; color:#f8fafc;">@c.Name</span>
+                                <span class="comp-badge"
+                                      style="background: color-mix(in srgb, @c.ZoneColorHex 18%, transparent); color:@c.ZoneColorHex;">
+                                    @c.RefDes
+                                </span>
+                            </div>
+                            <div style="font-size:11px; color:#94a3b8;">@c.ShortRole</div>
+                            <div class="mono" style="font-size:10px; color:#38bdf8;">@c.PinOrAddress</div>
+                        </button>
+                    }
+                }
+            </div>
+        </div>
+    </aside>
+</main>
+
+@code {
+    private IJSObjectReference? _threeModule;
+    private DotNetObjectReference<Home>? _dotNetRef;
+    private bool _modelLoaded;
+    private string? _loadError;
+    private string _activeTab = "code";
+    private string _zoneFilter = "ALL";
+    private string _searchQuery = string.Empty;
+    private EduKitComponentInfo? _selectedComponent;
+
+    private bool _showLabels = true;
+    private bool _showBench = true;
+    private bool _autoSpin = false;
+    private bool _pushingState;
+
+    private IEnumerable<EduKitComponentInfo> FilteredComponents =>
+        EduKitCatalog.All.Where(c =>
+            (_zoneFilter == "ALL" || c.Zone == _zoneFilter) &&
+            (string.IsNullOrWhiteSpace(_searchQuery) ||
+             c.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+             c.RefDes.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+             c.PinOrAddress.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+             c.ShortRole.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase)));
+
+    protected override void OnInitialized()
+    {
+        Sim.OnStateChanged += HandleSimTick;
+        Sim.StartLoop();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            _threeModule = await JS.InvokeAsync<IJSObjectReference>("import", "/js/edukitThree.js");
+            _dotNetRef = DotNetObjectReference.Create(this);
+            var catalogJson = JsonSerializer.Serialize(EduKitCatalog.All, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            });
+            await _threeModule.InvokeAsync<bool>("initScene", "edukit-three-host", "edukit-labels-overlay", catalogJson, _dotNetRef);
+            await PushStateToThreeAsync();
+        }
+        catch (Exception ex)
+        {
+            _loadError = $"Gagal inisialisasi Three.js: {ex.Message}";
+            StateHasChanged();
+        }
+    }
+
+    private void HandleSimTick()
+    {
+        if (_pushingState) return;
+        _ = InvokeAsync(async () =>
+        {
+            _pushingState = true;
+            try
+            {
+                await PushStateToThreeAsync();
+                StateHasChanged();
+            }
+            catch { }
+            finally
+            {
+                _pushingState = false;
+            }
+        });
+    }
+
+    private async Task PushStateToThreeAsync()
+    {
+        if (_threeModule != null)
+        {
+            await _threeModule.InvokeVoidAsync("updateHardwareState", Sim.State.ToJsSnapshot());
+        }
+    }
+
+    [JSInvokable]
+    public async Task On3DModelLoaded()
+    {
+        _modelLoaded = true;
+        _loadError = null;
+        await PushStateToThreeAsync();
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void On3DModelError(string message)
+    {
+        _loadError = $"Model GLB error: {message}";
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task On3DComponentClicked(string compId, string action)
+    {
+        _selectedComponent = EduKitCatalog.All.FirstOrDefault(c => c.Id == compId);
+        if (!string.IsNullOrEmpty(action))
+        {
+            Sim.Handle3DInteraction(action);
+            await PushStateToThreeAsync();
+        }
+        StateHasChanged();
+    }
+
+    private async Task InspectComponentFromList(EduKitComponentInfo comp)
+    {
+        _selectedComponent = comp;
+        if (_threeModule != null)
+        {
+            await _threeModule.InvokeVoidAsync("focusComponent", comp.Id);
+        }
+    }
+
+    private async Task SetCamera(string preset)
+    {
+        _autoSpin = false;
+        if (_threeModule != null)
+        {
+            await _threeModule.InvokeVoidAsync("setCameraPreset", preset);
+        }
+    }
+
+    private async Task ToggleLabels()
+    {
+        _showLabels = !_showLabels;
+        await SyncViewOptions();
+    }
+
+    private async Task ToggleBench()
+    {
+        _showBench = !_showBench;
+        await SyncViewOptions();
+    }
+
+    private async Task ToggleSpin()
+    {
+        _autoSpin = !_autoSpin;
+        await SyncViewOptions();
+    }
+
+    private void ToggleMute() => Sim.State.AudioMuted = !Sim.State.AudioMuted;
+
+    private async Task SyncViewOptions()
+    {
+        if (_threeModule != null)
+        {
+            await _threeModule.InvokeVoidAsync("setViewOptions", _showLabels, _showBench, _autoSpin);
+        }
+    }
+
+    private void SelectSample(string sampleId) => Sim.SelectSample(sampleId, autoStart: true);
+    private void RunCustomCode() => Sim.RunEditedCode();
+
+    private void ToggleRun()
+    {
+        if (Sim.IsRunning) Sim.StopExecution();
+        else Sim.RunEditedCode();
+    }
+
+    private async Task TriggerHw(string action, string? payload = null)
+    {
+        Sim.Handle3DInteraction(action, payload);
+        await PushStateToThreeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Sim.OnStateChanged -= HandleSimTick;
+        if (_threeModule != null)
+        {
+            try
+            {
+                await _threeModule.InvokeVoidAsync("disposeScene");
+                await _threeModule.DisposeAsync();
+            }
+            catch { }
+        }
+        _dotNetRef?.Dispose();
+    }
+}

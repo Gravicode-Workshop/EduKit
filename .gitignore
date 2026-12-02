@@ -424,3 +424,9 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# KiCad / Blender local state, locks and backups
+*.lck
+*.kicad_prl
+.mcp-backups/
+*.blend[0-9]

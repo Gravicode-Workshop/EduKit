@@ -1,0 +1,59 @@
+(footprint "TouchPad_10mm"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "9mm Round Capacitive Touch Sensor Copper Pad (Soldermask Covered, ESD Safe)")
+  (tags "capacitive touch pad copper ESP32")
+
+  (property "Reference" "REF**" (at 0 -6 0)
+    (layer "F.SilkS")
+    (uuid "7066cbcb-9539-4080-818e-d2fd003a2fbb")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "TouchPad_10mm" (at 0 6 0)
+    (layer "F.Fab")
+    (uuid "044acbf4-4c67-4f7d-af00-ed44d6e9e024")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "90cdb014-facf-46c9-aa8d-b4008e921293")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -5 -5)
+    (end 5 5)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "f25873e1-d519-4034-8e01-4abaf8b5d59c")
+  )
+
+  (fp_rect
+    (start -4.8 -4.8)
+    (end 4.8 4.8)
+    (stroke (width 0.15) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "07e12e86-a4d6-41b3-b825-3820335e8008")
+  )
+
+  (fp_rect
+    (start -4.5 -4.5)
+    (end 4.5 4.5)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "4290fd2b-0d62-4cfc-8ea6-d39798361ed7")
+  )
+
+  (pad "1" smd circle
+    (at 0 0)
+    (size 9 9)
+    (layers "F.Cu")
+    (uuid "e0d86a79-bdc5-420e-b14f-118c79908367")
+  )
+
+)

@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "EduKit_Custom")(type "KiCad")(uri "${KIPRJMOD}/EduKit_Custom.kicad_sym")(options "")(descr "EduKit v1.0 Custom Symbols (AHT20, FS8205A, OLED, TouchPad, Joystick)"))
+)

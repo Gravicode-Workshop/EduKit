@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "EduKit_Custom")(type "KiCad")(uri "${KIPRJMOD}/EduKit_Custom.pretty")(options "")(descr "EduKit v1.0 Custom Footprints (AHT20, OLED, TouchPad, Joystick)"))
+)

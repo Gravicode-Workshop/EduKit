@@ -1,0 +1,67 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-02T14:27:38",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b",
+            "violations": []
+        },
+        {
+            "path": "/Power Management/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b/8d54a22f-b7a1-4694-af18-5fc317672232",
+            "violations": []
+        },
+        {
+            "path": "/ESP32 & USB-UART/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b/b628bf41-cdfb-43a9-a583-df69f8456b91",
+            "violations": []
+        },
+        {
+            "path": "/Display & WS2812 RGB/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b/117ca06d-75b0-4c5a-b166-dce9a0c5f7b2",
+            "violations": []
+        },
+        {
+            "path": "/Onboard & External Sensors/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b/d28173d7-ef60-4e32-8417-e657b0ef96ec",
+            "violations": []
+        },
+        {
+            "path": "/Actuators & Motor Driver/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b/a26154f4-de19-4ce0-b6c2-6b134e6c67be",
+            "violations": []
+        },
+        {
+            "path": "/Input Controls & Connectors/",
+            "uuid_path": "/dced1afe-0559-4c58-8384-3796596fab8b/30e89b6f-ed6c-4d0f-9bda-069e9cc3c353",
+            "violations": []
+        }
+    ],
+    "source": "EduKit_v1.kicad_sch"
+}

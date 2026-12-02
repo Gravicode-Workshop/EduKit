@@ -1,0 +1,92 @@
+(footprint "Joystick_KY023_5P"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "5-Pin 2.54mm Vertical Header for 2-Axis Thumb Joystick Module (KY-023)")
+  (tags "joystick KY023 thumbstick 5pin header")
+
+  (property "Reference" "REF**" (at 0 -3.5 0)
+    (layer "F.SilkS")
+    (uuid "9a26b30b-e1c1-4ece-9d05-d8b449af2fe4")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "Joystick_KY023_5P" (at 0 3.5 0)
+    (layer "F.Fab")
+    (uuid "9e676e27-574b-4b4f-8e9e-c6534ab13be1")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "52011f9b-6caa-48bc-a7da-30ea192fec0c")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -7.2 -2.5)
+    (end 7.2 2.5)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "048fe141-6216-4345-a720-c6e71b34c9c5")
+  )
+
+  (fp_rect
+    (start -6.8 -2)
+    (end 6.8 2)
+    (stroke (width 0.15) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "b3fd02a1-3062-4e0e-a233-d12beb89e93b")
+  )
+
+  (fp_rect
+    (start -6.6 -1.8)
+    (end 6.6 1.8)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "c3ec7f6a-ad65-4a5c-93d4-1adf17499426")
+  )
+
+  (pad "1" thru_hole rect
+    (at -5.08 0)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "7cbc3f40-96e8-4e2e-9d8a-d3e64c9c1ae1")
+  )
+
+  (pad "2" thru_hole oval
+    (at -2.54 0)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "b0017794-9cac-4a93-80a4-a0ed10675394")
+  )
+
+  (pad "3" thru_hole oval
+    (at 0 0)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "65591630-ccef-4095-a2d7-88a6d2313fa1")
+  )
+
+  (pad "4" thru_hole oval
+    (at 2.54 0)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "c9b1a74d-d6f8-438f-a309-13199085f902")
+  )
+
+  (pad "5" thru_hole oval
+    (at 5.08 0)
+    (size 1.7 1.7)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "14fe0f71-c351-4f58-a821-415cdf3f2bfb")
+  )
+
+)
